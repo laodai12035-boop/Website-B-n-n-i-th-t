@@ -20,6 +20,10 @@ urlpatterns = [
     path('api/v1/health/', health_check, name='health-check'),
     # Catalog APIs
     path('api/v1/catalog/', include('apps.catalog.urls')),
+    # Cart APIs
+    path('api/v1/cart/', include('apps.cart.urls')),
+    # Checkout & Orders APIs
+    path('api/v1/checkout/', include('apps.orders.urls')),
     # OpenAPI Schema & Swagger UI
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
