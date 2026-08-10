@@ -1,18 +1,70 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CatalogPage } from './pages/CatalogPage';
 import { Button } from './components/ui/Button';
 import { ThemeToggle } from './components/ui/ThemeToggle';
 import { ShoppingBag, Sparkles, PhoneCall } from 'lucide-react';
-import { Drawer } from './components/ui/Drawer';
+import { CartDrawer } from './components/cart/CartDrawer';
+import { CheckoutModal } from './components/checkout/CheckoutModal';
+import { OrderSuccessModal } from './components/checkout/OrderSuccessModal';
+import {
+  CartState,
+  OrderConfirmationData,
+  CheckoutPayload,
+  getLocalCart,
+  addToCart,
+  removeCartItem,
+  submitCheckout,
+} from './services/cartService';
+import { ProductListItem } from './services/catalogService';
 
 export const App: React.FC = () => {
-  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+  const [cart, setCart] = useState<CartState>(getLocalCart());
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState<OrderConfirmationData | null>(null);
+
+  useEffect(() => {
+    setCart(getLocalCart());
+  }, []);
+
+  const handleAddToCart = async (product: ProductListItem) => {
+    const updated = await addToCart(product, 1);
+    setCart(updated);
+    setIsCartOpen(true);
+  };
+
+  const handleUpdateQuantity = async (productId: number, quantity: number) => {
+    if (quantity <= 0) {
+      const item = cart.items.find((i) => i.product.id === productId);
+      if (item) {
+        const updated = await removeCartItem(item.id);
+        setCart(updated);
+      }
+    } else {
+      const item = cart.items.find((i) => i.product.id === productId);
+      if (item) {
+        const updated = await addToCart(item.product, quantity - item.quantity);
+        setCart(updated);
+      }
+    }
+  };
+
+  const handleRemoveItem = async (itemId: number) => {
+    const updated = await removeCartItem(itemId);
+    setCart(updated);
+  };
+
+  const handleCheckoutSubmit = async (payload: CheckoutPayload) => {
+    const orderData = await submitCheckout(payload);
+    setConfirmedOrder(orderData);
+    setCart(getLocalCart());
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors duration-200">
-      {/* Top Banner Announcement */}
+      {/* Top Announcement Banner */}
       <div className="bg-[var(--accent-primary)] text-white text-xs font-medium py-1.5 px-4 text-center">
-        🎉 Giảm ngay 10% cho đơn hàng nội thất phòng khách đầu tiên | Hotline tư vấn: 1900 8888
+        🎉 Giảm ngay 10% cho đơn hàng nội thất phòng khách đầu tiên | Miễn phí giao hàng đơn từ 20.000.000 ₫
       </div>
 
       {/* Main Header */}
@@ -25,15 +77,15 @@ export const App: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Button variant="primary" size="sm" onClick={() => setIsCartDrawerOpen(true)}>
+            <Button variant="primary" size="sm" onClick={() => setIsCartOpen(true)}>
               <ShoppingBag className="w-4 h-4 mr-2" />
-              Giỏ hàng (1)
+              Giỏ hàng ({cart.total_items})
             </Button>
           </div>
         </div>
       </header>
 
-      {/* Main Catalog View */}
+      {/* Main Content Area */}
       <main className="max-w-7xl mx-auto px-4 py-8 flex-1 w-full">
         <div className="mb-6 flex flex-col gap-1">
           <h2 className="text-2xl md:text-3xl font-serif font-bold text-[var(--text-primary)]">
@@ -44,40 +96,37 @@ export const App: React.FC = () => {
           </p>
         </div>
 
-        {/* Milestone 2 Catalog Component */}
+        {/* Milestone 2 & 3 Catalog & Cart Integration */}
         <CatalogPage />
       </main>
 
-      {/* Cart Side Drawer */}
-      <Drawer
-        isOpen={isCartDrawerOpen}
-        onClose={() => setIsCartDrawerOpen(false)}
-        title="Giỏ Hàng Nội Thất Của Bạn"
-      >
-        <div className="flex flex-col gap-4 h-full">
-          <div className="border border-[var(--border-color)] rounded-md p-3 flex gap-3 items-center">
-            <img
-              src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=200&q=80"
-              alt="Sofa Gỗ Sồi"
-              className="w-14 h-14 object-cover rounded"
-            />
-            <div className="flex-1">
-              <h5 className="font-semibold text-sm">Sofa Gỗ Sồi Bắc Âu</h5>
-              <div className="text-xs text-[var(--accent-primary)] font-bold mt-1">14.500.000 ₫</div>
-            </div>
-          </div>
+      {/* Cart Drawer */}
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cart={cart}
+        onUpdateQuantity={handleUpdateQuantity}
+        onRemoveItem={handleRemoveItem}
+        onProceedToCheckout={() => {
+          setIsCartOpen(false);
+          setIsCheckoutOpen(true);
+        }}
+      />
 
-          <div className="mt-auto border-t border-[var(--border-color)] pt-4 flex flex-col gap-3">
-            <div className="flex justify-between font-semibold text-sm">
-              <span>Tạm tính:</span>
-              <span className="text-[var(--accent-primary)] font-bold">14.500.000 ₫</span>
-            </div>
-            <Button variant="primary" className="w-full">
-              Tiến hành Thanh toán
-            </Button>
-          </div>
-        </div>
-      </Drawer>
+      {/* Checkout Modal Form */}
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
+        cart={cart}
+        onSubmit={handleCheckoutSubmit}
+      />
+
+      {/* Order Confirmation Modal */}
+      <OrderSuccessModal
+        isOpen={!!confirmedOrder}
+        onClose={() => setConfirmedOrder(null)}
+        order={confirmedOrder}
+      />
 
       {/* Footer */}
       <footer className="bg-[var(--bg-surface)] border-t border-[var(--border-color)] py-8 mt-12 px-4">
