@@ -18,6 +18,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     # System Health Check
     path('api/v1/health/', health_check, name='health-check'),
+    # Catalog APIs
+    path('api/v1/catalog/', include('apps.catalog.urls')),
     # OpenAPI Schema & Swagger UI
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
