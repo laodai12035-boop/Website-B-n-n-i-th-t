@@ -18,6 +18,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     # System Health Check
     path('api/v1/health/', health_check, name='health-check'),
+    # Auth & GDPR APIs
+    path('api/v1/auth/', include('apps.authentication.urls')),
     # Catalog APIs
     path('api/v1/catalog/', include('apps.catalog.urls')),
     # Cart APIs
