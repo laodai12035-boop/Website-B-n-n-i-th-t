@@ -2,10 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { CatalogPage } from './pages/CatalogPage';
 import { Button } from './components/ui/Button';
 import { ThemeToggle } from './components/ui/ThemeToggle';
-import { ShoppingBag, Sparkles, PhoneCall } from 'lucide-react';
+import { ShoppingBag, Sparkles, PhoneCall, User as UserIcon, LogIn } from 'lucide-react';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { CheckoutModal } from './components/checkout/CheckoutModal';
 import { OrderSuccessModal } from './components/checkout/OrderSuccessModal';
+import { AuthModal } from './components/auth/AuthModal';
+import { CustomerDashboardModal } from './components/auth/CustomerDashboardModal';
+import { CookieConsentBanner } from './components/gdpr/CookieConsentBanner';
 import {
   CartState,
   OrderConfirmationData,
@@ -15,16 +18,26 @@ import {
   removeCartItem,
   submitCheckout,
 } from './services/cartService';
+import {
+  UserProfile,
+  getStoredUser,
+  logoutUser,
+} from './services/authService';
 import { ProductListItem } from './services/catalogService';
 
 export const App: React.FC = () => {
   const [cart, setCart] = useState<CartState>(getLocalCart());
+  const [user, setUser] = useState<UserProfile | null>(null);
+
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isDashboardOpen, setIsDashboardOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderConfirmationData | null>(null);
 
   useEffect(() => {
     setCart(getLocalCart());
+    setUser(getStoredUser());
   }, []);
 
   const handleAddToCart = async (product: ProductListItem) => {
@@ -60,6 +73,11 @@ export const App: React.FC = () => {
     setCart(getLocalCart());
   };
 
+  const handleLogout = () => {
+    logoutUser();
+    setUser(null);
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors duration-200">
       {/* Top Announcement Banner */}
@@ -77,8 +95,28 @@ export const App: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
+
+            {/* Auth / Account Portal Button */}
+            {user ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsDashboardOpen(true)}
+                title="Quản lý trang cá nhân & Đơn hàng"
+              >
+                <UserIcon className="w-4 h-4 mr-1.5 text-[var(--accent-primary)]" />
+                {user.full_name || user.email.split('@')[0]}
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={() => setIsAuthOpen(true)}>
+                <LogIn className="w-4 h-4 mr-1.5" />
+                Đăng Nhập
+              </Button>
+            )}
+
+            {/* Shopping Cart Trigger */}
             <Button variant="primary" size="sm" onClick={() => setIsCartOpen(true)}>
-              <ShoppingBag className="w-4 h-4 mr-2" />
+              <ShoppingBag className="w-4 h-4 mr-1.5" />
               Giỏ hàng ({cart.total_items})
             </Button>
           </div>
@@ -96,7 +134,7 @@ export const App: React.FC = () => {
           </p>
         </div>
 
-        {/* Milestone 2 & 3 Catalog & Cart Integration */}
+        {/* Milestone 2, 3 & 4 Catalog Component */}
         <CatalogPage />
       </main>
 
@@ -127,6 +165,26 @@ export const App: React.FC = () => {
         onClose={() => setConfirmedOrder(null)}
         order={confirmedOrder}
       />
+
+      {/* Auth Modal (Login / Register) */}
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onSuccess={(u) => setUser(u)}
+      />
+
+      {/* Customer Dashboard Portal */}
+      {user && (
+        <CustomerDashboardModal
+          isOpen={isDashboardOpen}
+          onClose={() => setIsDashboardOpen(false)}
+          user={user}
+          onLogout={handleLogout}
+        />
+      )}
+
+      {/* GDPR Cookie Consent Banner */}
+      <CookieConsentBanner />
 
       {/* Footer */}
       <footer className="bg-[var(--bg-surface)] border-t border-[var(--border-color)] py-8 mt-12 px-4">
